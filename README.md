@@ -10,7 +10,7 @@ A quick note on the fine print: I wrote this in BlueJ, so it only works with Jav
 If you have BlueJ (it's free, you can get it at https://www.bluej.org/), open it, start a new project, make a new class, and paste in the code below. Change the names and messages to yours, compile it, and run it. If it works, you're a genius. If it doesn't, you're a programmer, so welcome to the club.
 
 Here's the code:
-
+edit : letters are meant to be handwritten 
 ```java 
 // just copy paste this code in BlueJ and compile
 
@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Random;
 
 
-public class paklu extends JPanel implements ActionListener, MouseListener {
+public class paklu1 extends JPanel implements ActionListener, MouseListener {
 
     // rewrite ur name of the boyfriend(or recipient) here.. I rlly hope ur bf's name isn't aviraj if it is then we already got two things in common
     private String recipient = "Aviraj";
@@ -36,6 +36,8 @@ public class paklu extends JPanel implements ActionListener, MouseListener {
     private final Random random = new Random();
     private final List<Confetti> confetti = new ArrayList<>();
     private int tick = 0;
+    private int shown = 0;   // how many letters of the message are visible so far (typing animation)
+    private int pause = 0;   // small wait after commas and full stops
 
     private static final Color[] COLORS = {
         new Color(0xE91E63), new Color(0xFFC107), new Color(0xFFFAA0),
@@ -49,7 +51,7 @@ private static class Confetti {
         Color color;
     }
 
-    public paklu() {
+    public paklu1() {
         setPreferredSize(new Dimension(600, 450));
         setBackground(new Color(0xFFF8E1));
         addMouseListener(this);
@@ -60,6 +62,17 @@ private static class Confetti {
     public void actionPerformed(ActionEvent e) {
         tick++;
         if (opened) {
+            // typing animation: reveals one letter every other tick
+            if (shown < message.length()) {
+                if (pause > 0) {
+                    pause--;
+                } else if (tick % 2 == 0) {
+                    char c = message.charAt(shown);
+                    shown++;
+                    if (c == '.' || c == '!' || c == '?') pause = 12;
+                    else if (c == ',') pause = 8;
+                }
+            }
             if (confetti.size() < 120 && tick % 2 == 0) {
                 Confetti c = new Confetti();
                 c.x = random.nextInt(Math.max(1, getWidth()));
@@ -156,7 +169,7 @@ private static class Confetti {
         
         g2.setColor(new Color(0x424242));
         g2.setFont(new Font("SansSerif", Font.PLAIN, 22));
-        drawWrapped(g2, message, w / 2, 170, w - 140);
+        drawTyped(g2, message, w / 2, 170, w - 140, shown);
 
        
         drawCake(g2, w / 2, h - 130);
@@ -216,10 +229,49 @@ private static class Confetti {
         drawCentered(g2, line.toString(), cx, y);
     }
 
+    // same as drawWrapped but only shows the first "shown" letters, with a blinking cursor (typing animation)
+    private void drawTyped(Graphics2D g2, String text, int cx, int y, int maxWidth, int shown) {
+        FontMetrics fm = g2.getFontMetrics();
+        String[] words = text.split(" ");
+        List<String> lines = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : words) {
+            String test = line.length() == 0 ? word : line + " " + word;
+            if (fm.stringWidth(test) > maxWidth && line.length() > 0) {
+                lines.add(line.toString());
+                line = new StringBuilder(word);
+            } else {
+                line = new StringBuilder(test);
+            }
+        }
+        lines.add(line.toString());
+
+        int remaining = shown;
+        int cursorX = cx;
+        int cursorY = y;
+        for (String l : lines) {
+            if (remaining < 0) break;
+            String part = remaining >= l.length() ? l : l.substring(0, remaining);
+            int x = cx - fm.stringWidth(l) / 2;   // position based on the full line so the text doesn't jump around
+            g2.drawString(part, x, y);
+            cursorX = x + fm.stringWidth(part);
+            cursorY = y;
+            remaining -= l.length() + 1;   // +1 for the space we skipped
+            y += fm.getHeight();
+        }
+
+        // blinking cursor, only while it's still typing
+        if (shown < text.length() && (tick / 8) % 2 == 0) {
+            g2.fillRect(cursorX + 2, cursorY - fm.getAscent() + 4, 2, fm.getAscent());
+        }
+    }
+
     
     @Override
     public void mouseClicked(MouseEvent e) {
         opened = !opened;
+        shown = 0;
+        pause = 0;
         if (!opened){
             confetti.clear();
         }
@@ -245,6 +297,8 @@ private static class Confetti {
          recipient = nameField.getText();
             message = msgField.getText();
             sender = fromField.getText();
+            shown = 0;
+            pause = 0;
         }
     }
 
@@ -253,7 +307,7 @@ private static class Confetti {
         SwingUtilities.invokeLater(() -> {
             JFrame frame = new JFrame("surprise ur bf");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-             paklu card = new paklu();
+             paklu1 card = new paklu1();
             JButton editButton = new JButton("Change Message");
             editButton.addActionListener(e -> card.editMessage());
 
@@ -266,6 +320,13 @@ private static class Confetti {
         });
     }
 }
+
+    
+   
+  
+      
+
+  
 ```
 
 
